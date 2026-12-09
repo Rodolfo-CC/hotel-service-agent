@@ -1,23 +1,46 @@
-"""Temporary local stub for Member A's RAG retriever."""
-
+"""Retrieve sourced hotel passages through the persistent Chroma index."""
 from __future__ import annotations
 
-SAMPLE_PASSAGES = {
-    "pool": ("The outdoor swimming pool is open daily from 07:00 to 21:00 on Level 5.", "facilities.txt"),
-    "breakfast": ("Buffet breakfast is served from 06:30 to 10:30 at Bambu Restaurant on Level 1.", "breakfast.txt"),
-    "gym": ("The fitness center is open 24 hours with guest keycard access.", "facilities.txt"),
-    "transport": ("Complimentary airport and ferry shuttle buses depart every 30 minutes from the main lobby.", "transport.txt"),
-    "room": ("Deluxe King starts at $180/night, Deluxe Twin at $190/night, and Executive Suite at $320/night.", "rooms.txt"),
-    "policy": ("Check-in begins at 15:00 and check-out is at 11:00. All guest rooms are non-smoking.", "policies.txt"),
-}
+import os
+from pathlib import Path
+from rag.create_vectorstore import COLLECTION, DEFAULT_MODEL, DEFAULT_STORE, embed_texts
 
 
-def retrieve_hotel_context(query: str, top_k: int = 3) -> dict:
-    lowered = query.lower()
-    matches = []
-    for key, (text, source) in SAMPLE_PASSAGES.items():
-        if key in lowered:
-            matches.append({"text": text, "source": source})
-    if not matches:
+def get_retriever(persist_directory=DEFAULT_STORE, model=None):
+    import chromadb
+    path = Path(persist_directory)
+    if not (path / "chroma.sqlite3").is_file():
+        raise FileNotFoundError("Hotel index missing. Run python -m rag.create_vectorstore first.")
+    client = chromadb.PersistentClient(path=str(path.resolve()))
+    try:
+        collection = client.get_collection(COLLECTION)
+    except ValueError as exc:
+        raise FileNotFoundError("Hotel collection missing; build the hotel index first.") from exc
+    selected = model or os.getenv("HOTEL_EMBEDDING_MODEL", DEFAULT_MODEL)
+    if (collection.metadata or {}).get("embedding_model") != selected:
+        raise ValueError("Embedding model differs from the model used to build the hotel index")
+    return collection
+
+
+def retrieve_hotel_context(query, top_k=3, *, persist_directory=DEFAULT_STORE,
+                           model=None, embedder=None, max_distance=None):
+    """Return B's {status, passages:[{text, source}]} integration contract."""
+    query = (query or "").strip()
+    if not query:
         return {"status": "empty", "passages": []}
-    return {"status": "ok", "passages": matches[:top_k]}
+    if isinstance(top_k, bool) or not isinstance(top_k, int) or top_k < 1:
+        raise ValueError("top_k must be a positive integer")
+    selected = model or os.getenv("HOTEL_EMBEDDING_MODEL", DEFAULT_MODEL)
+    collection = get_retriever(persist_directory, selected)
+    if not collection.count():
+        return {"status": "empty", "passages": []}
+    vectors = (embedder or (lambda texts: embed_texts(texts, selected)))([query])
+    results = collection.query(query_embeddings=vectors, n_results=min(top_k, collection.count()),
+                               include=["documents", "metadatas", "distances"])
+    # Cosine distance cutoff is an adjustable heuristic, not a proof of relevance.
+    cutoff = float(os.getenv("HOTEL_MAX_DISTANCE", "0.75")) if max_distance is None else max_distance
+    passages = []
+    for text, meta, distance in zip(results["documents"][0], results["metadatas"][0], results["distances"][0]):
+        if text and distance <= cutoff:
+            passages.append({"text": text, "source": (meta or {}).get("source", "unknown")})
+    return {"status": "ok" if passages else "empty", "passages": passages}

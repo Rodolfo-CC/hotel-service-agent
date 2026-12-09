@@ -2,7 +2,9 @@
 
 from __future__ import annotations
 
+import asyncio
 import os
+import re
 import sys
 from typing import Any
 
@@ -30,7 +32,7 @@ WEATHER_KEYWORDS = (
 
 def _is_weather_query(query: str) -> bool:
     lowered = query.lower()
-    return any(keyword in lowered for keyword in WEATHER_KEYWORDS)
+    return any(re.search(r"\b" + keyword + r"\b", lowered) for keyword in WEATHER_KEYWORDS)
 
 
 def _format_weather_context(weather_data: dict[str, Any]) -> str:
@@ -123,7 +125,7 @@ def get_hotel_info_handler(
                 if src not in sources:
                     sources.append(src)
     except Exception as exc:
-        print(f"[mcp_server.tools] retrieval error: {exc}", file=sys.stderr)
+        print(f"[mcp_server.tools] retrieval error: {type(exc).__name__}", file=sys.stderr)
         if not context_blocks:
             return {
                 "status": "error",
@@ -221,9 +223,10 @@ def register_tools(mcp: FastMCP) -> None:
     """Register exactly the three agreed MCP tools on the FastMCP instance."""
 
     @mcp.tool(name="get_hotel_info")
-    def get_hotel_info(query: str) -> dict[str, Any]:
-        """Retrieve verified hotel information (facilities, rooms, breakfast, transport, policies, or live local weather)."""
-        return get_hotel_info_handler(query=query)
+    async def get_hotel_info(query: str) -> dict[str, Any]:
+        """Retrieve verified hotel information (facilities, rooms, breakfast, transport, policies, or weather when available)."""
+        # Chroma and the synchronous HTTP client must not block MCP's event loop.
+        return await asyncio.to_thread(get_hotel_info_handler, query=query)
 
     @mcp.tool(name="list_menu_items")
     def list_menu_items() -> dict[str, Any]:
