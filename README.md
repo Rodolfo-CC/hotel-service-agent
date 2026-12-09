@@ -7,6 +7,7 @@ Academic coursework prototype implementing a two-agent hotel assistant using **C
 ## Architecture
 
 - **Gradio UI & Deterministic Router (`app.py`):** Routes clear guest intents to one of two peer agents (`inquiry` or `ordering`) and asks for clarification when ambiguous. No router agent or Agent-as-a-Tool is used.
+- **Presentation Web UI (`web_ui.py`, `web/`):** A dependency-free hotel concierge interface with chat, hotel guide, live weather, room-service ordering, derived stock, order history, and a one-click baseline reset. It reuses the deterministic RAG/order/weather services directly and does not replace the CrewAI/Gradio entry point.
 - **Peer Agents (`agents/`):**
   - `inquiry_agent.py` (Member A): Bound strictly to `get_hotel_info`.
   - `ordering_agent.py` (Member B): Bound strictly to `list_menu_items` and `place_simulated_order`.
@@ -86,6 +87,14 @@ Edit `.env` and set your `OPENROUTER_API_KEY`.
    ```
 
    The Gradio app launches `python -m mcp_server.server` over `stdio` automatically through `HotelMCPClient`.
+
+3. **Launch the presentation Web UI (no extra packages or API key required):**
+
+   ```bash
+   python web_ui.py
+   ```
+
+   Open `http://127.0.0.1:8765`. The UI includes concierge chat, a hotel guide, live weather, simulated room-service ordering, live stock, order history, and a **Reset demo baseline** button. This presentation path calls the same local RAG and deterministic services directly; the full multi-agent workflow remains available through `app.py`.
 
 ## MCP Contracts & Entry Points
 
