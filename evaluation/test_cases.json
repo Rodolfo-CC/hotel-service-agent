@@ -1,0 +1,176 @@
+{
+  "suite": "Hotel Service Multi-Agent Assistant - fixed synthetic evaluation",
+  "version": "1.0",
+  "frozen": true,
+  "comment": "20 fixed cases. Frozen before any run; changes require team review. LLM cases are judged by routing, tool calls, key facts, error codes and side effects, never by exact wording.",
+  "categories": {
+    "known_rag_facts": {"cases": 5, "lead": "A"},
+    "rag_followup_unknown": {"cases": 3, "lead": "A"},
+    "routing_boundaries": {"cases": 3, "lead": "B"},
+    "menu_lookup": {"cases": 2, "lead": "B/C"},
+    "successful_orders": {"cases": 3, "lead": "C"},
+    "invalid_orders": {"cases": 4, "lead": "C"}
+  },
+  "cases": [
+    {
+      "id": "RAG-01",
+      "category": "known_rag_facts",
+      "lead": "A",
+      "description": "Swimming pool question retrieves the sourced facilities passage.",
+      "input": {"kind": "rag_query", "query": "Does the hotel have a swimming pool?"},
+      "expect": {"status": "ok", "must_include": ["swimming pool", "07:00", "21:00"], "source": "facilities.txt"}
+    },
+    {
+      "id": "RAG-02",
+      "category": "known_rag_facts",
+      "lead": "A",
+      "description": "Breakfast hours question retrieves the sourced breakfast passage.",
+      "input": {"kind": "rag_query", "query": "What time is the buffet breakfast served?"},
+      "expect": {"status": "ok", "must_include": ["breakfast", "06:30"], "source": "breakfast.txt"}
+    },
+    {
+      "id": "RAG-03",
+      "category": "known_rag_facts",
+      "lead": "A",
+      "description": "Gym/facilities question retrieves the sourced facilities passage.",
+      "input": {"kind": "rag_query", "query": "Does the hotel have a gym?"},
+      "expect": {"status": "ok", "must_include": ["fitness center", "24 hours"], "source": "facilities.txt"}
+    },
+    {
+      "id": "RAG-04",
+      "category": "known_rag_facts",
+      "lead": "A",
+      "description": "Transport question retrieves the sourced shuttle passage.",
+      "input": {"kind": "rag_query", "query": "Tell me about transport to the airport"},
+      "expect": {"status": "ok", "must_include": ["shuttle", "airport"], "source": "transport.txt"}
+    },
+    {
+      "id": "RAG-05",
+      "category": "known_rag_facts",
+      "lead": "A",
+      "description": "Policy question retrieves the sourced check-in/check-out passage.",
+      "input": {"kind": "rag_query", "query": "What is the check-in and check-out policy?"},
+      "expect": {"status": "ok", "must_include": ["check-in", "15:00"], "source": "policies.txt"}
+    },
+    {
+      "id": "RAG-06",
+      "category": "rag_followup_unknown",
+      "lead": "A",
+      "description": "Follow-up after rewriting: the standalone rewritten query still retrieves the pool passage.",
+      "input": {"kind": "rag_query", "query": "When does the swimming pool close?"},
+      "expect": {"status": "ok", "must_include": ["pool", "21:00"], "source": "facilities.txt"}
+    },
+    {
+      "id": "RAG-07",
+      "category": "rag_followup_unknown",
+      "lead": "A",
+      "description": "Unsupported fact returns an explicit empty result, never an invented answer.",
+      "input": {"kind": "rag_query", "query": "Does the hotel have a helipad?"},
+      "expect": {"status": "empty"}
+    },
+    {
+      "id": "RAG-08",
+      "category": "rag_followup_unknown",
+      "lead": "A",
+      "description": "Second unsupported fact also returns empty retrieval.",
+      "input": {"kind": "rag_query", "query": "Is there a casino in the hotel?"},
+      "expect": {"status": "empty"}
+    },
+    {
+      "id": "ROUT-01",
+      "category": "routing_boundaries",
+      "lead": "B",
+      "description": "Clear hotel inquiry routes to the inquiry agent.",
+      "input": {"kind": "route_message", "message": "What are the swimming pool opening hours?"},
+      "expect": {"route": "inquiry"}
+    },
+    {
+      "id": "ROUT-02",
+      "category": "routing_boundaries",
+      "lead": "B",
+      "description": "Clear room-service request routes to the ordering agent.",
+      "input": {"kind": "route_message", "message": "I would like to order 2 club sandwiches for room 204."},
+      "expect": {"route": "ordering"}
+    },
+    {
+      "id": "ROUT-03",
+      "category": "routing_boundaries",
+      "lead": "B",
+      "description": "Ambiguous request triggers clarification instead of a guessed route.",
+      "input": {"kind": "route_message", "message": "Can you help me?"},
+      "expect": {"route": "clarify"}
+    },
+    {
+      "id": "MENU-01",
+      "category": "menu_lookup",
+      "lead": "B/C",
+      "description": "Menu listing returns all baseline items with contract fields.",
+      "input": {"kind": "menu_list"},
+      "expect": {"status": "ok", "min_items": 8, "min_available": 7}
+    },
+    {
+      "id": "MENU-02",
+      "category": "menu_lookup",
+      "lead": "B/C",
+      "description": "Unavailable item (lobster_pasta) is listed but flagged available=false.",
+      "input": {"kind": "menu_list"},
+      "expect": {"status": "ok", "item_availability": {"lobster_pasta": false}}
+    },
+    {
+      "id": "ORD-01",
+      "category": "successful_orders",
+      "lead": "C",
+      "description": "Single-item order succeeds with correct total and one persisted order.",
+      "input": {"kind": "place_order", "room_number": "204", "item_id": "club_sandwich", "quantity": 1},
+      "expect": {"status": "SIMULATED", "total": 18.0, "order_id_pattern": "^ORD-\\d+$", "orders_added": 1, "stock_delta": -1}
+    },
+    {
+      "id": "ORD-02",
+      "category": "successful_orders",
+      "lead": "C",
+      "description": "Multiple-quantity order succeeds with price times quantity total.",
+      "input": {"kind": "place_order", "room_number": "305", "item_id": "caesar_salad", "quantity": 2},
+      "expect": {"status": "SIMULATED", "total": 28.0, "order_id_pattern": "^ORD-\\d+$", "orders_added": 1, "stock_delta": -2}
+    },
+    {
+      "id": "ORD-03",
+      "category": "successful_orders",
+      "lead": "C",
+      "description": "Third successful order confirms order_id, total and stock side effects.",
+      "input": {"kind": "place_order", "room_number": "101", "item_id": "sparkling_water", "quantity": 3},
+      "expect": {"status": "SIMULATED", "total": 15.0, "order_id_pattern": "^ORD-\\d+$", "orders_added": 1, "stock_delta": -3}
+    },
+    {
+      "id": "ORD-04",
+      "category": "invalid_orders",
+      "lead": "C",
+      "description": "Unknown room is rejected with INVALID_ROOM and no side effects.",
+      "input": {"kind": "place_order", "room_number": "999", "item_id": "club_sandwich", "quantity": 1},
+      "expect": {"status": "error", "code": "INVALID_ROOM", "orders_added": 0, "stock_delta": 0}
+    },
+    {
+      "id": "ORD-05",
+      "category": "invalid_orders",
+      "lead": "C",
+      "description": "Unknown item is rejected with UNKNOWN_ITEM and no side effects.",
+      "input": {"kind": "place_order", "room_number": "204", "item_id": "wagyu_steak", "quantity": 1},
+      "expect": {"status": "error", "code": "UNKNOWN_ITEM", "orders_added": 0, "stock_delta": 0}
+    },
+    {
+      "id": "ORD-06",
+      "category": "invalid_orders",
+      "lead": "C",
+      "description": "Quantity above derived stock is rejected with INSUFFICIENT_STOCK.",
+      "input": {"kind": "place_order", "room_number": "204", "item_id": "club_sandwich", "quantity": 99},
+      "expect": {"status": "error", "code": "INSUFFICIENT_STOCK", "orders_added": 0, "stock_delta": 0}
+    },
+    {
+      "id": "ORD-07",
+      "category": "invalid_orders",
+      "lead": "C",
+      "description": "Non-positive quantity is rejected with INVALID_QUANTITY.",
+      "input": {"kind": "place_order", "room_number": "204", "item_id": "caesar_salad", "quantity": 0},
+      "expect": {"status": "error", "code": "INVALID_QUANTITY", "orders_added": 0, "stock_delta": 0}
+    }
+  ]
+}

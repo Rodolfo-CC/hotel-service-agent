@@ -1,0 +1,13 @@
+{
+  "comment": "Fictional room-service menu baseline for the coursework prototype. The 'stock' field is the INITIAL inventory; current availability is derived from orders.json at runtime. This file is never mutated at runtime, so it always represents the restorable baseline.",
+  "items": [
+    {"item_id": "club_sandwich", "name": "Club Sandwich", "price": 18.0, "available": true, "stock": 5},
+    {"item_id": "caesar_salad", "name": "Caesar Salad", "price": 14.0, "available": true, "stock": 4},
+    {"item_id": "lobster_pasta", "name": "Lobster Pasta", "price": 36.0, "available": false, "stock": 0},
+    {"item_id": "tomato_soup", "name": "Tomato Soup", "price": 12.0, "available": true, "stock": 6},
+    {"item_id": "grilled_salmon", "name": "Grilled Salmon", "price": 32.0, "available": true, "stock": 3},
+    {"item_id": "margherita_pizza", "name": "Margherita Pizza", "price": 22.0, "available": true, "stock": 8},
+    {"item_id": "tiramisu", "name": "Tiramisu", "price": 11.0, "available": true, "stock": 4},
+    {"item_id": "sparkling_water", "name": "Sparkling Water", "price": 5.0, "available": true, "stock": 20}
+  ]
+}
