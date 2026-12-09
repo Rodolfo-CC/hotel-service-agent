@@ -11,6 +11,10 @@ register_tools(mcp)
 
 
 def main() -> None:
+    # Load Chroma/NumPy on the main thread before Windows stdio workers start.
+    # The hotel tool still runs blocking retrieval in a worker thread.
+    import chromadb  # noqa: F401
+
     mcp.run(transport="stdio")
 
 

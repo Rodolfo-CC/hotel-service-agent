@@ -130,7 +130,11 @@ class HotelMCPClient:
     def _submit_locked(self, coro: Any) -> Any:
         loop = self._ensure_loop_locked()
         future = asyncio.run_coroutine_threadsafe(coro, loop)
-        return future.result(timeout=self.timeout_seconds + 5.0)
+        try:
+            return future.result(timeout=self.timeout_seconds + 5.0)
+        except TimeoutError:
+            future.cancel()
+            raise
 
     async def _session_worker(
         self,
@@ -200,8 +204,11 @@ class HotelMCPClient:
         finally:
             while not queue.empty():
                 try:
-                    _, _, pending_fut = queue.get_nowait()
-                    if not pending_fut.done():
+                    op, _, pending_fut = queue.get_nowait()
+                    if op == "close":
+                        # Close waits for the worker task, not this sentinel future.
+                        pending_fut.cancel()
+                    elif not pending_fut.done():
                         pending_fut.set_exception(
                             ConnectionError("MCP stdio session closed.")
                         )
@@ -368,7 +375,7 @@ class GetHotelInfoArgs(BaseModel):
         ...,
         description=(
             "A clear, standalone question about hotel facilities, rooms, rates, "
-            "breakfast, transport, policies, or live local weather."
+            "breakfast, transport, policies, or weather when available."
         ),
     )
 
@@ -396,7 +403,7 @@ class GetHotelInfoMCPTool(BaseTool):
     name: str = "get_hotel_info"
     description: str = (
         "Retrieve verified hotel information (facilities, rooms, rates, breakfast, "
-        "transport, policies, or live local weather) from the MCP server. "
+        "transport, policies, or weather when available) from the MCP server. "
         "Returns JSON with status, context, and sources."
     )
     args_schema: Type[BaseModel] = GetHotelInfoArgs
