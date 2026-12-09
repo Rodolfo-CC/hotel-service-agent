@@ -5,3 +5,5 @@ __pycache__/
 vectorstore/
 data/orders.json
 .DS_Store
+# Generated evaluation output
+evaluation/report.json

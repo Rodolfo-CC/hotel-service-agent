@@ -1,0 +1,4 @@
+{
+  "comment": "Fictional room whitelist for the simulated hotel. No real guest data. Room 204 is kept because the team verification script in README.md orders to it.",
+  "rooms": ["101", "102", "103", "104", "105", "201", "202", "203", "204", "205", "301", "302", "303", "304", "305", "401", "402", "501"]
+}

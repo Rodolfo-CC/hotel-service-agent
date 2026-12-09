@@ -1,0 +1,156 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Azure House hotel service multi-agent assistant — academic demonstration UI">
+  <title>Azure House · Concierge</title>
+  <script async src="https://cdn.jsdelivr.net/npm/@tencent-ai/workbuddy-analytics@latest/lib/analytics.global.js"></script>
+  <link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+  <svg class="svg-defs" aria-hidden="true">
+    <symbol id="i-chat" viewBox="0 0 24 24"><path d="M21 12a8 8 0 0 1-8 8H5l-3 2 1-5a9 9 0 1 1 18-5Z"/><path d="M8 11h.01M12 11h.01M16 11h.01"/></symbol>
+    <symbol id="i-tray" viewBox="0 0 24 24"><path d="M3 17h18M5 17a7 7 0 0 1 14 0M12 10V7M9 7h6M4 21h16"/></symbol>
+    <symbol id="i-book" viewBox="0 0 24 24"><path d="M4 5a3 3 0 0 1 3-2h5v17H7a3 3 0 0 0-3 3V5ZM20 5a3 3 0 0 0-3-2h-5v17h5a3 3 0 0 1 3 3V5Z"/></symbol>
+    <symbol id="i-send" viewBox="0 0 24 24"><path d="m22 2-7 20-4-9-9-4 20-7Z"/><path d="M22 2 11 13"/></symbol>
+    <symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.42 1.42M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.42-1.42M17.66 6.34l1.41-1.41"/></symbol>
+    <symbol id="i-arrow" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></symbol>
+    <symbol id="i-reset" viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></symbol>
+    <symbol id="i-check" viewBox="0 0 24 24"><path d="m5 12 4 4L19 6"/></symbol>
+    <symbol id="i-minus" viewBox="0 0 24 24"><path d="M5 12h14"/></symbol>
+    <symbol id="i-plus" viewBox="0 0 24 24"><path d="M5 12h14M12 5v14"/></symbol>
+    <symbol id="i-shield" viewBox="0 0 24 24"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10Z"/><path d="m9 12 2 2 4-4"/></symbol>
+    <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></symbol>
+    <symbol id="i-location" viewBox="0 0 24 24"><path d="M20 10c0 5-8 12-8 12S4 15 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="2.5"/></symbol>
+  </svg>
+
+  <div class="app-shell">
+    <aside class="sidebar">
+      <div class="brand">
+        <div class="brand-mark" aria-hidden="true"><span>A</span></div>
+        <div><strong>AZURE HOUSE</strong><small>Macao · Est. 2026</small></div>
+      </div>
+
+      <div class="sidebar-label">GUEST SERVICES</div>
+      <nav class="main-nav" aria-label="Main navigation">
+        <button class="nav-item active" data-view="concierge"><svg><use href="#i-chat"/></svg><span>Concierge</span><span class="nav-dot"></span></button>
+        <button class="nav-item" data-view="room-service"><svg><use href="#i-tray"/></svg><span>Room service</span></button>
+        <button class="nav-item" data-view="guide"><svg><use href="#i-book"/></svg><span>Hotel guide</span></button>
+      </nav>
+
+      <div class="stay-card">
+        <div class="stay-card-top"><span>YOUR STAY</span><span class="stay-status">ACTIVE</span></div>
+        <label for="guest-room">Guest room</label>
+        <select id="guest-room" aria-label="Guest room"><option>204</option></select>
+        <div class="stay-meta"><span>Deluxe King</span><span>2 guests</span></div>
+      </div>
+
+      <div class="sidebar-bottom">
+        <div class="system-row"><span class="pulse"></span><span>Local services online</span></div>
+        <p>Academic prototype<br>All stays and orders are simulated.</p>
+        <button id="reset-baseline" class="reset-button"><svg><use href="#i-reset"/></svg>Reset demo baseline</button>
+      </div>
+    </aside>
+
+    <main class="main-content">
+      <header class="topbar">
+        <div class="breadcrumb"><span>AZURE HOUSE</span><b>/</b><span id="page-label">CONCIERGE</span></div>
+        <div class="topbar-right"><span id="local-time"></span><span class="topbar-divider"></span><span class="group-badge">GROUP 2</span></div>
+      </header>
+
+      <div class="views">
+        <section id="view-concierge" class="view active">
+          <div class="hero">
+            <div class="eyebrow"><span></span>AT YOUR SERVICE, ANYTIME</div>
+            <h1>Good evening.<br><em>How may we help?</em></h1>
+            <p>Ask about your stay, explore the hotel, or have something delivered to your room.</p>
+          </div>
+
+          <div class="concierge-grid">
+            <section class="chat-card card">
+              <div class="chat-header">
+                <div class="agent-avatar">A</div>
+                <div><strong>Aurelia</strong><span>Your virtual concierge</span></div>
+                <div class="grounded-badge"><svg><use href="#i-shield"/></svg>Grounded answers</div>
+              </div>
+              <div id="chat-messages" class="chat-messages" aria-live="polite">
+                <div class="message assistant-message">
+                  <div class="message-avatar">A</div>
+                  <div class="message-body"><p>Welcome to Azure House. I can help with hotel facilities, local weather, and simulated room service. What would you like to know?</p><span class="message-time">CONCIERGE</span></div>
+                </div>
+              </div>
+              <div class="suggestion-row">
+                <button class="prompt-chip" data-prompt="What are the swimming pool opening hours?">Pool hours</button>
+                <button class="prompt-chip" data-prompt="What time is breakfast?">Breakfast</button>
+                <button class="prompt-chip" data-prompt="What is the weather like right now?">Local weather</button>
+                <button class="prompt-chip" data-prompt="Can I see the room-service menu?">Room-service menu</button>
+              </div>
+              <form id="chat-form" class="composer">
+                <input id="chat-input" type="text" autocomplete="off" placeholder="Ask a question or order something to your room…" aria-label="Message concierge">
+                <button id="send-button" type="submit" aria-label="Send message"><svg><use href="#i-send"/></svg></button>
+              </form>
+              <div class="composer-note">Answers use hotel evidence and deterministic local tools.</div>
+            </section>
+
+            <aside class="concierge-rail">
+              <section class="weather-card">
+                <div class="weather-top"><span>MACAO, CN</span><svg><use href="#i-sun"/></svg></div>
+                <div id="weather-content"><strong>Local weather</strong><p>Live conditions from Open-Meteo.</p></div>
+                <button id="weather-button">Check current weather<svg><use href="#i-arrow"/></svg></button>
+              </section>
+              <section class="card quick-card">
+                <div class="section-kicker">QUICK ACTIONS</div>
+                <button class="quick-link" data-view-target="room-service"><span><svg><use href="#i-tray"/></svg>Order room service</span><svg><use href="#i-arrow"/></svg></button>
+                <button class="quick-link" data-prompt="Tell me about the airport shuttle"><span><svg><use href="#i-location"/></svg>Airport shuttle</span><svg><use href="#i-arrow"/></svg></button>
+                <button class="quick-link" data-prompt="What are the check-in and check-out policies?"><span><svg><use href="#i-clock"/></svg>Check-in & check-out</span><svg><use href="#i-arrow"/></svg></button>
+              </section>
+              <div class="demo-note"><span>DESIGNED FOR A RELIABLE DEMO</span><p>Clear routing, grounded retrieval, and no real transactions.</p></div>
+            </aside>
+          </div>
+        </section>
+
+        <section id="view-room-service" class="view">
+          <div class="section-heading">
+            <div><div class="eyebrow"><span></span>IN-ROOM DINING</div><h1>Room service, <em>made simple.</em></h1><p>Select an item, confirm your room, and place a simulated order.</p></div>
+            <div class="service-hours"><svg><use href="#i-clock"/></svg><span>Available for demo<br><strong>Local simulated service</strong></span></div>
+          </div>
+          <div class="order-layout">
+            <section><div class="section-title-row"><h2>Menu selection</h2><span id="menu-count"></span></div><div id="menu-grid" class="menu-grid"><div class="loading-card">Loading menu…</div></div></section>
+            <aside class="order-panel card">
+              <div class="section-kicker">YOUR ORDER</div>
+              <label class="field-label" for="order-item">Menu item</label>
+              <select id="order-item"></select>
+              <div class="order-form-row">
+                <div><label class="field-label" for="order-room">Room</label><select id="order-room"></select></div>
+                <div><span class="field-label">Quantity</span><div class="quantity-control"><button id="qty-minus" type="button"><svg><use href="#i-minus"/></svg></button><strong id="order-quantity">1</strong><button id="qty-plus" type="button"><svg><use href="#i-plus"/></svg></button></div></div>
+              </div>
+              <div class="order-summary"><span>Estimated total</span><strong id="order-total">$0.00</strong></div>
+              <button id="place-order" class="primary-button">Place simulated order<svg><use href="#i-arrow"/></svg></button>
+              <p class="order-disclaimer">No payment or real hotel transaction will occur.</p>
+              <div id="order-result" class="order-result" hidden></div>
+              <div class="recent-orders"><div class="section-kicker">RECENT SIMULATED ORDERS</div><div id="orders-list"><p class="empty-state">No orders in this demo yet.</p></div></div>
+            </aside>
+          </div>
+        </section>
+
+        <section id="view-guide" class="view">
+          <div class="hero guide-hero"><div class="eyebrow"><span></span>EVERYTHING FOR YOUR STAY</div><h1>Explore <em>Azure House.</em></h1><p>Essential information, drawn from the same hotel guide used by the concierge.</p></div>
+          <div id="guide-grid" class="guide-grid">
+            <button class="guide-card" data-prompt="What are the swimming pool opening hours?"><span class="guide-number">01</span><div class="guide-icon">P</div><h3>Swimming pool</h3><p>Outdoor pool · Level 5</p><span class="guide-detail">07:00 — 21:00</span><span class="guide-link">Ask concierge<svg><use href="#i-arrow"/></svg></span></button>
+            <button class="guide-card" data-prompt="What time is breakfast?"><span class="guide-number">02</span><div class="guide-icon">B</div><h3>Breakfast</h3><p>Bambu Restaurant · Level 1</p><span class="guide-detail">06:30 — 10:30</span><span class="guide-link">Ask concierge<svg><use href="#i-arrow"/></svg></span></button>
+            <button class="guide-card" data-prompt="What are the fitness center opening hours?"><span class="guide-number">03</span><div class="guide-icon">F</div><h3>Fitness center</h3><p>Guest keycard access</p><span class="guide-detail">Open 24 hours</span><span class="guide-link">Ask concierge<svg><use href="#i-arrow"/></svg></span></button>
+            <button class="guide-card" data-prompt="Tell me about the airport and ferry shuttle"><span class="guide-number">04</span><div class="guide-icon">S</div><h3>Shuttle service</h3><p>Airport and ferry · Main lobby</p><span class="guide-detail">Every 30 minutes</span><span class="guide-link">Ask concierge<svg><use href="#i-arrow"/></svg></span></button>
+            <button class="guide-card" data-prompt="Tell me about room types and nightly rates"><span class="guide-number">05</span><div class="guide-icon">R</div><h3>Rooms & suites</h3><p>Deluxe King · Twin · Executive</p><span class="guide-detail">From $180 / night</span><span class="guide-link">Ask concierge<svg><use href="#i-arrow"/></svg></span></button>
+            <button class="guide-card" data-prompt="What are the check-in and check-out policies?"><span class="guide-number">06</span><div class="guide-icon">C</div><h3>Hotel policies</h3><p>Check-in 15:00 · Check-out 11:00</p><span class="guide-detail">Non-smoking rooms</span><span class="guide-link">Ask concierge<svg><use href="#i-arrow"/></svg></span></button>
+          </div>
+          <div class="guide-footer"><svg><use href="#i-shield"/></svg><p><strong>Grounded by design.</strong> If information is not in the hotel guide, the assistant says so instead of inventing an answer.</p></div>
+        </section>
+      </div>
+    </main>
+  </div>
+
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+  <script src="/app.js"></script>
+</body>
+</html>
