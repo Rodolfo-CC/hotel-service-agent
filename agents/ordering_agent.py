@@ -1,6 +1,7 @@
 """Room-service Ordering Agent built with CrewAI and OpenRouter/DeepSeek."""
 
 from __future__ import annotations
+from agents.llm_factory import build_llm
 
 import json
 import os
@@ -94,7 +95,7 @@ def build_ordering_agent(menu_tool: BaseTool, order_tool: BaseTool) -> Agent:
             "your final reply to the guest."
         ),
         tools=[menu_tool, order_tool],
-        llm=build_openrouter_llm(),
+        llm=build_llm(),
         allow_delegation=False,
         max_iter=4,
         verbose=verbose,
